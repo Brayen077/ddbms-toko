@@ -1,0 +1,92 @@
+[
+  {
+    "shards": 1,
+    "endpoint": "/customers/7",
+    "rps": 1562,
+    "lat_avg_ms": 12.31,
+    "lat_p99_ms": 35,
+    "total": 23424,
+    "errors": 0,
+    "non2xx": 0
+  },
+  {
+    "shards": 2,
+    "endpoint": "/customers/7",
+    "rps": 1455,
+    "lat_avg_ms": 13.24,
+    "lat_p99_ms": 33,
+    "total": 21821,
+    "errors": 0,
+    "non2xx": 0
+  },
+  {
+    "shards": 3,
+    "endpoint": "/customers/7",
+    "rps": 1606,
+    "lat_avg_ms": 11.95,
+    "lat_p99_ms": 31,
+    "total": 24092,
+    "errors": 0,
+    "non2xx": 0
+  },
+  {
+    "shards": 1,
+    "endpoint": "/customers",
+    "rps": 173,
+    "lat_avg_ms": 114.72,
+    "lat_p99_ms": 304,
+    "total": 2599,
+    "errors": 0,
+    "non2xx": 0
+  },
+  {
+    "shards": 2,
+    "endpoint": "/customers",
+    "rps": 161,
+    "lat_avg_ms": 123.12,
+    "lat_p99_ms": 315,
+    "total": 2419,
+    "errors": 0,
+    "non2xx": 0
+  },
+  {
+    "shards": 3,
+    "endpoint": "/customers",
+    "rps": 162,
+    "lat_avg_ms": 122.32,
+    "lat_p99_ms": 279,
+    "total": 2434,
+    "errors": 0,
+    "non2xx": 0
+  },
+  {
+    "shards": 1,
+    "endpoint": "/products",
+    "rps": 1686,
+    "lat_avg_ms": 11.37,
+    "lat_p99_ms": 36,
+    "total": 25286,
+    "errors": 0,
+    "non2xx": 0
+  },
+  {
+    "shards": 2,
+    "endpoint": "/products",
+    "rps": 1955,
+    "lat_avg_ms": 9.73,
+    "lat_p99_ms": 23,
+    "total": 29326,
+    "errors": 0,
+    "non2xx": 0
+  },
+  {
+    "shards": 3,
+    "endpoint": "/products",
+    "rps": 1881,
+    "lat_avg_ms": 10.13,
+    "lat_p99_ms": 22,
+    "total": 28212,
+    "errors": 0,
+    "non2xx": 0
+  }
+]
