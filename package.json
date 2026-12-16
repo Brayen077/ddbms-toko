@@ -1,0 +1,27 @@
+{
+  "name": "ddbms-toko",
+  "version": "1.0.0",
+  "description": "Toko online dengan database terdistribusi: 3 shard PostgreSQL, replikasi, scatter-gather, 2PC",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "seed": "node scripts/seed.js",
+    "bench": "bash scripts/bench.sh",
+    "test:all": "bash scripts/run-all.sh",
+    "test:failure": "node scripts/failure-test.js",
+    "test:indoubt": "node scripts/indoubt-test.js",
+    "test:participant": "node scripts/participant-failure-test.js",
+    "prepared": "node scripts/prepared.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.22.3",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "autocannon": "^9.0.0"
+  }
+}

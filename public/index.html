@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko Online Terdistribusi</title>
+<style>
+  :root { --ink:#1d2433; --mute:#667085; --line:#e4e7ec; --bg:#f7f8fa; --acc:#2f6fed; --ok:#12805c; --bad:#c4320a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:18px 24px; background:#fff; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+  h1 { font-size:18px; margin:0; }
+  h2 { font-size:14px; margin:0 0 10px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); }
+  main { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px; padding:16px 24px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; }
+  .shards { display:flex; gap:8px; }
+  .pill { padding:3px 10px; border-radius:999px; font-size:12px; border:1px solid var(--line); }
+  .up { color:var(--ok); border-color:#a6e3cb; background:#ecfdf5; } .down { color:var(--bad); border-color:#f9c2ac; background:#fff4ed; }
+  input, select { padding:6px 8px; border:1px solid var(--line); border-radius:6px; width:90px; font:inherit; }
+  button { padding:6px 12px; border:0; border-radius:6px; background:var(--acc); color:#fff; font:inherit; cursor:pointer; }
+  button.sec { background:#eef2ff; color:var(--acc); }
+  .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td, th { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); }
+  th { color:var(--mute); font-weight:600; }
+  pre { background:#0f172a; color:#e2e8f0; padding:10px; border-radius:6px; font-size:12px; max-height:240px; overflow:auto; margin:8px 0 0; white-space:pre-wrap; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Toko Online Terdistribusi <span style="color:var(--mute);font-weight:400">— sharding · replikasi · 2PC</span></h1>
+  <div class="shards" id="health"></div>
+</header>
+<main>
+  <section>
+    <h2>Sebaran data per shard</h2>
+    <table id="stats"></table>
+    <div class="row" style="margin-top:10px"><button class="sec" onclick="loadAll()">Muat ulang</button></div>
+  </section>
+
+  <section>
+    <h2>Cari pelanggan (query 1 shard)</h2>
+    <div class="row"><input id="cid" type="number" value="7"><button onclick="show(`/customers/${cid.value}`)">Cari</button></div>
+    <h2 style="margin-top:14px">Scatter-gather</h2>
+    <div class="row">
+      <select id="region" style="width:auto"><option value="">semua region</option><option>Jawa Barat</option><option>Jawa Tengah</option><option>Jawa Timur</option><option>Sumatera</option><option>Kalimantan</option><option>Sulawesi</option></select>
+      <button onclick="scatterQ()">Jalankan</button>
+    </div>
+    <pre id="out1">—</pre>
+  </section>
+
+  <section>
+    <h2>Transfer saldo (2PC bila lintas shard)</h2>
+    <div class="row">dari <input id="tf" type="number" value="1"> ke <input id="tt" type="number" value="2"> Rp <input id="ta" type="number" value="250"></div>
+    <div class="row"><button onclick="transfer()">Transfer</button><button class="sec" onclick="show('/admin/prepared','out2')">Lihat prepared</button><button class="sec" onclick="show('/admin/coordinator-log','out2')">Log koordinator</button></div>
+    <pre id="out2">—</pre>
+  </section>
+
+  <section>
+    <h2>Produk (tabel replikasi)</h2>
+    <table id="products"></table>
+  </section>
+
+  <section>
+    <h2>Agregasi lintas shard</h2>
+    <div id="total" style="font-size:20px;font-weight:600;margin-bottom:8px"></div>
+    <table id="sales"></table>
+  </section>
+</main>
+<script>
+const rp = (n) => 'Rp ' + Number(n).toLocaleString('id-ID');
+const get = async (u) => { const r = await fetch(u); return { status: r.status, shards: r.headers.get('X-Shards-Touched'), body: await r.json() }; };
+async function show(u, target = 'out1') {
+  const r = await get(u);
+  document.getElementById(target).textContent = `HTTP ${r.status}  shard disentuh: ${r.shards || '-'}\n` + JSON.stringify(r.body, null, 2);
+}
+async function scatterQ() {
+  const t = performance.now();
+  const r = await get('/customers' + (region.value ? `?region=${encodeURIComponent(region.value)}` : ''));
+  out1.textContent = `HTTP ${r.status}  shard disentuh: ${r.shards}  (${Math.round(performance.now() - t)} ms)\n${Array.isArray(r.body) ? r.body.length + ' baris, 5 pertama:\n' + JSON.stringify(r.body.slice(0, 5), null, 2) : JSON.stringify(r.body, null, 2)}`;
+}
+async function transfer() {
+  const r = await fetch('/transfer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: +tf.value, to: +tt.value, amount: +ta.value }) });
+  out2.textContent = `HTTP ${r.status}\n` + JSON.stringify(await r.json(), null, 2);
+  loadAll();
+}
+async function loadAll() {
+  const h = (await get('/health')).body;
+  health.innerHTML = h.shards.map((s) => `<span class="pill ${s.up ? 'up' : 'down'}">${s.shard}:${s.port} ${s.up ? 'hidup' : 'mati'}</span>`).join('');
+  const st = (await get('/stats')).body;
+  stats.innerHTML = '<tr><th>Shard</th><th class="num">Pelanggan</th><th class="num">Pesanan</th><th class="num">Produk</th></tr>' +
+    st.per_shard.map((s) => `<tr><td>${s.shard}</td><td class="num">${s.customers}</td><td class="num">${s.orders}</td><td class="num">${s.products}</td></tr>`).join('') +
+    st.failed.map((f) => `<tr><td>${f.shard}</td><td colspan="3" style="color:var(--bad)">tidak tersedia</td></tr>`).join('');
+  const p = await get('/products');
+  products.innerHTML = '<tr><th>ID</th><th>Nama</th><th class="num">Harga</th></tr>' + (Array.isArray(p.body) ? p.body.map((x) => `<tr><td>${x.id}</td><td>${x.name}</td><td class="num">${rp(x.price)}</td></tr>`).join('') : '') +
+    `<tr><td colspan="3" style="color:var(--mute)">dibaca dari ${p.shards || '-'}</td></tr>`;
+  const t = await get('/total-balance');
+  total.textContent = t.status === 200 ? 'Total saldo: ' + rp(t.body.total) : 'Total saldo: tidak tersedia (shard mati)';
+  const s = await get('/report/sales-by-region');
+  sales.innerHTML = '<tr><th>Region</th><th class="num">Pesanan</th><th class="num">Pendapatan</th><th class="num">Rata-rata</th></tr>' +
+    (Array.isArray(s.body) ? s.body.map((r) => `<tr><td>${r.region}</td><td class="num">${r.orders}</td><td class="num">${rp(r.revenue)}</td><td class="num">${rp(r.avg_order)}</td></tr>`).join('') : '');
+}
+loadAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+# 3 shard PostgreSQL untuk Toko Online Terdistribusi.
+# Setiap shard dibatasi memori & CPU-nya supaya ringan dijalankan di WSL (laptop RAM 8 GB).
+x-shard: &shard
+  image: postgres:16-alpine
+  restart: unless-stopped
+  environment:
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: secret
+    POSTGRES_DB: shop
+  # max_prepared_transactions wajib > 0 agar 2PC (PREPARE TRANSACTION) bisa dipakai.
+  # Parameter memori dikecilkan agar tiap kontainer hanya memakai ~100-150 MB.
+  command: >
+    postgres
+    -c max_prepared_transactions=50
+    -c max_connections=60
+    -c shared_buffers=32MB
+    -c work_mem=2MB
+    -c maintenance_work_mem=16MB
+    -c effective_cache_size=96MB
+    -c synchronous_commit=on
+  volumes:
+    - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+  mem_limit: 256m
+  cpus: 0.75
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U postgres -d shop"]
+    interval: 3s
+    timeout: 3s
+    retries: 20
+
+services:
+  shard1:
+    <<: *shard
+    container_name: ddbms-shard1
+    ports: ["5433:5432"]
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - shard1-data:/var/lib/postgresql/data
+
+  shard2:
+    <<: *shard
+    container_name: ddbms-shard2
+    ports: ["5434:5432"]
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - shard2-data:/var/lib/postgresql/data
+
+  shard3:
+    <<: *shard
+    container_name: ddbms-shard3
+    ports: ["5435:5432"]
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - shard3-data:/var/lib/postgresql/data
+
+volumes:
+  shard1-data:
+  shard2-data:
+  shard3-data:

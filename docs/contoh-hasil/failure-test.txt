@@ -1,0 +1,40 @@
+ID uji: shard1=3,6 shard2=1 shard3=2; total saldo awal = 814000000
+waiting for server to shut down.... done
+server stopped
+[shard2 MATI] 200 6ms GET /customers/{id di shard1}
+[shard2 MATI] 503 7ms GET /customers/{id di shard2}
+[shard2 MATI] 200 3ms GET /customers/{id di shard3}
+[shard2 MATI] 503 12ms GET /customers (scatter, strict)
+[shard2 MATI] 200 7ms GET /customers?partial=1 (scatter, AP)
+[shard2 MATI] 200 2ms GET /products (failover replika)
+[shard2 MATI] 503 10ms POST /products (2PC ke semua replika)
+[shard2 MATI] 503 7ms POST /transfer shard1 -> shard2 (2PC)
+[shard2 MATI] 200 4ms POST /transfer shard1 -> shard3 (2PC)
+[shard2 MATI] 200 3ms POST /transfer shard1 -> shard1 (lokal)
+[shard2 MATI] 201 3ms POST /orders (pelanggan shard1)
+[shard2 MATI] 503 3ms GET /total-balance (agregasi)
+waiting for server to start.... done
+server started
+[pulih] 200 3ms GET /customers/{id di shard1}
+[pulih] 200 3ms GET /customers/{id di shard2}
+[pulih] 200 2ms GET /customers/{id di shard3}
+[pulih] 200 10ms GET /customers (scatter, strict)
+[pulih] 200 17ms GET /customers?partial=1 (scatter, AP)
+[pulih] 200 2ms GET /products (failover replika)
+[pulih] 201 13ms POST /products (2PC ke semua replika)
+[pulih] 200 6ms POST /transfer shard1 -> shard2 (2PC)
+[pulih] 200 6ms POST /transfer shard1 -> shard3 (2PC)
+[pulih] 200 4ms POST /transfer shard1 -> shard1 (lokal)
+[pulih] 201 3ms POST /orders (pelanggan shard1)
+[pulih] 200 4ms GET /total-balance (agregasi)
+{
+  total_before: 814000000,
+  total_after: 813700000,
+  spent_on_orders: 300000,
+  invariant_ok: true,
+  prepared_after: [
+    { shard: 'shard1', n: 0 },
+    { shard: 'shard2', n: 0 },
+    { shard: 'shard3', n: 0 }
+  ]
+}

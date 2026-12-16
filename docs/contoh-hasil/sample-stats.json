@@ -1,0 +1,1 @@
+{"per_shard":[{"shard":"shard1","customers":339,"orders":162,"products":8},{"shard":"shard2","customers":323,"orders":166,"products":8},{"shard":"shard3","customers":338,"orders":172,"products":8}],"failed":[]}

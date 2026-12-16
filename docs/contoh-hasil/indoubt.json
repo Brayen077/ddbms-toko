@@ -1,0 +1,150 @@
+{
+  "A": 3,
+  "B": 1,
+  "crash_after_decision": {
+    "before": {
+      "A": 449950,
+      "B": 1000010,
+      "total": 813700000
+    },
+    "prepared": {
+      "shard1": [
+        "tx_1797427316724_b73ec4"
+      ],
+      "shard2": [
+        "tx_1797427316724_b73ec4"
+      ],
+      "shard3": []
+    },
+    "gid": "tx_1797427316724_b73ec4",
+    "decision_in_log": "COMMIT",
+    "blocked_request": {
+      "status": 503,
+      "ms": 3016,
+      "error": "canceling statement due to lock timeout"
+    },
+    "read_while_blocked": {
+      "status": 200,
+      "ms": 9
+    },
+    "recovery": [
+      {
+        "shard": "shard1",
+        "gid": "tx_1797427316724_b73ec4",
+        "action": "COMMIT"
+      },
+      {
+        "shard": "shard2",
+        "gid": "tx_1797427316724_b73ec4",
+        "action": "COMMIT"
+      }
+    ],
+    "after": {
+      "A": 449700,
+      "B": 1000260,
+      "total": 813700000
+    },
+    "prepared_after": {
+      "shard1": [],
+      "shard2": [],
+      "shard3": []
+    }
+  },
+  "crash_before_decision": {
+    "before": {
+      "A": 449700,
+      "B": 1000260,
+      "total": 813700000
+    },
+    "prepared": {
+      "shard1": [
+        "tx_1797427322784_d3cddb"
+      ],
+      "shard2": [
+        "tx_1797427322784_d3cddb"
+      ],
+      "shard3": []
+    },
+    "gid": "tx_1797427322784_d3cddb",
+    "decision_in_log": "BEGIN",
+    "recovery": [
+      {
+        "shard": "shard1",
+        "gid": "tx_1797427322784_d3cddb",
+        "action": "ROLLBACK"
+      },
+      {
+        "shard": "shard2",
+        "gid": "tx_1797427322784_d3cddb",
+        "action": "ROLLBACK"
+      }
+    ],
+    "after": {
+      "A": 449700,
+      "B": 1000260,
+      "total": 813700000
+    },
+    "prepared_after": {
+      "shard1": [],
+      "shard2": [],
+      "shard3": []
+    }
+  },
+  "auto_recovery": {
+    "before": {
+      "A": 449700,
+      "B": 1000260,
+      "total": 813700000
+    },
+    "prepared": {
+      "shard1": [
+        "tx_1797427325799_94434f"
+      ],
+      "shard2": [
+        "tx_1797427325799_94434f"
+      ],
+      "shard3": []
+    },
+    "gid": "tx_1797427325799_94434f",
+    "decision_in_log": "COMMIT",
+    "resolved_ms_after_restart": 219,
+    "after": {
+      "A": 449450,
+      "B": 1000510,
+      "total": 813700000
+    },
+    "prepared_after": {
+      "shard1": [],
+      "shard2": [],
+      "shard3": []
+    }
+  },
+  "inconsistent_manual": {
+    "before": {
+      "A": 449450,
+      "B": 1000510,
+      "total": 813700000
+    },
+    "prepared": {
+      "shard1": [
+        "tx_1797427328778_9d3189"
+      ],
+      "shard2": [
+        "tx_1797427328778_9d3189"
+      ],
+      "shard3": []
+    },
+    "gid": "tx_1797427328778_9d3189",
+    "decision_in_log": "COMMIT",
+    "after": {
+      "A": 449200,
+      "B": 1000510,
+      "total": 813699750
+    },
+    "after_fix": {
+      "A": 449450,
+      "B": 1000510,
+      "total": 813700000
+    }
+  }
+}
