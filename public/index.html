@@ -3,105 +3,534 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Toko Online Terdistribusi</title>
+<title>Toko Online Terdistribusi — Demo DDBMS</title>
 <style>
-  :root { --ink:#1d2433; --mute:#667085; --line:#e4e7ec; --bg:#f7f8fa; --acc:#2f6fed; --ok:#12805c; --bad:#c4320a; }
+  :root {
+    --bg: #f4f6fb; --card: #ffffff; --ink: #0f172a; --ink2: #334155; --mute: #64748b; --line: #e2e8f0; --soft: #f8fafc;
+    --acc: #4f46e5; --acc-soft: #eef2ff;
+    --ok: #16a34a; --ok-soft: #dcfce7; --bad: #dc2626; --bad-soft: #fee2e2; --warn: #d97706; --warn-soft: #fef3c7;
+    --s1: #2563eb; --s1-soft: #dbeafe; --s2: #0d9488; --s2-soft: #ccfbf1; --s3: #c2410c; --s3-soft: #ffedd5;
+    --r: 14px; --shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.06);
+  }
   * { box-sizing: border-box; }
-  body { margin:0; font:14px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; color:var(--ink); background:var(--bg); }
-  header { padding:18px 24px; background:#fff; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
-  h1 { font-size:18px; margin:0; }
-  h2 { font-size:14px; margin:0 0 10px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); }
-  main { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px; padding:16px 24px; }
-  section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; }
-  .shards { display:flex; gap:8px; }
-  .pill { padding:3px 10px; border-radius:999px; font-size:12px; border:1px solid var(--line); }
-  .up { color:var(--ok); border-color:#a6e3cb; background:#ecfdf5; } .down { color:var(--bad); border-color:#f9c2ac; background:#fff4ed; }
-  input, select { padding:6px 8px; border:1px solid var(--line); border-radius:6px; width:90px; font:inherit; }
-  button { padding:6px 12px; border:0; border-radius:6px; background:var(--acc); color:#fff; font:inherit; cursor:pointer; }
-  button.sec { background:#eef2ff; color:var(--acc); }
-  .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  td, th { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); }
-  th { color:var(--mute); font-weight:600; }
-  pre { background:#0f172a; color:#e2e8f0; padding:10px; border-radius:6px; font-size:12px; max-height:240px; overflow:auto; margin:8px 0 0; white-space:pre-wrap; }
-  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  body { margin: 0; font: 14px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  code, .mono { font-family: "Cascadia Code", Consolas, "DejaVu Sans Mono", monospace; font-size: 12.5px; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 9px; padding: 8px 14px; background: var(--acc); color: #fff; font-weight: 600; transition: filter .15s, transform .05s; }
+  button:hover { filter: brightness(1.08); } button:active { transform: translateY(1px); }
+  button.ghost { background: var(--acc-soft); color: var(--acc); }
+  button.plain { background: transparent; color: var(--mute); padding: 4px 8px; font-weight: 500; }
+  button:disabled { opacity: .55; cursor: wait; }
+  input, select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); min-width: 0; }
+  input:focus, select:focus { outline: 2px solid var(--acc-soft); border-color: var(--acc); }
+  label.chk { display: inline-flex; gap: 6px; align-items: center; color: var(--ink2); font-size: 13px; cursor: pointer; }
+
+  header { background: linear-gradient(135deg, #1e1b4b, #312e81 60%, #4338ca); color: #fff; padding: 22px 28px 70px; }
+  .htop { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; max-width: 1320px; margin: 0 auto; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  header p { margin: 4px 0 0; color: #c7d2fe; font-size: 13.5px; }
+  .live { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); padding: 6px 12px; border-radius: 999px; font-size: 12.5px; color: #e0e7ff; }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; animation: beat 2s infinite; }
+  .live.alert i { background: #f87171; }
+  @keyframes beat { 0% { box-shadow: 0 0 0 0 rgba(74,222,128,.6); } 70% { box-shadow: 0 0 0 8px rgba(74,222,128,0); } 100% { box-shadow: 0 0 0 0 rgba(74,222,128,0); } }
+
+  main { max-width: 1320px; margin: -50px auto 40px; padding: 0 20px; }
+
+  .topo { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); padding: 18px 20px; }
+  .flow { display: flex; align-items: center; gap: 10px; color: var(--mute); font-size: 13px; margin-bottom: 16px; flex-wrap: wrap; }
+  .node { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; color: var(--ink2); font-weight: 600; font-size: 13px; }
+  .node small { font-weight: 400; color: var(--mute); }
+  .arrow { color: #94a3b8; }
+  .activity { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--ink2); background: var(--soft); border: 1px dashed var(--line); padding: 6px 12px; border-radius: 10px; max-width: 100%; }
+  .activity b { font-family: "Cascadia Code", Consolas, monospace; font-size: 12.5px; font-weight: 600; }
+  .shards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .shard { border: 2px solid var(--line); border-radius: 12px; padding: 14px 16px; position: relative; transition: border-color .25s, box-shadow .25s, background .25s; }
+  .shard .top { display: flex; justify-content: space-between; align-items: center; }
+  .shard h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .shard .sw { width: 12px; height: 12px; border-radius: 4px; }
+  .shard .port { color: var(--mute); font-size: 12px; font-weight: 400; }
+  .status { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+  .shard .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+  .shard .nums div { background: var(--soft); border-radius: 9px; padding: 7px 9px; }
+  .shard .nums b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .shard .nums span { font-size: 11.5px; color: var(--mute); }
+  .shard .hitlabel { position: absolute; top: -11px; right: 14px; background: var(--acc); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; opacity: 0; transform: translateY(4px); transition: .25s; }
+  .shard.hit { border-color: var(--acc); box-shadow: 0 0 0 4px var(--acc-soft); }
+  .shard.hit .hitlabel { opacity: 1; transform: none; }
+  .shard.down { border-color: var(--bad); background: #fff7f7; }
+  .shard.down .status { background: var(--bad-soft); color: var(--bad); }
+  .shard.down .nums b { color: #cbd5e1; }
+
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; margin-top: 16px; }
+  .card { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); padding: 18px 20px; display: flex; flex-direction: column; min-width: 0; }
+  .c6 { grid-column: span 6; } .c4 { grid-column: span 4; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; }
+  .chead { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 4px; }
+  .num { flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--acc-soft); color: var(--acc); font-weight: 800; display: grid; place-items: center; }
+  .chead h2 { margin: 0; font-size: 16px; }
+  .chead .sub { color: var(--mute); font-size: 13px; margin-top: 1px; }
+  .tags { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  .tag { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+  .tag.cp { background: #e0e7ff; color: #3730a3; } .tag.ap { background: var(--ok-soft); color: #166534; } .tag.info { background: var(--soft); color: var(--ink2); border: 1px solid var(--line); }
+  .tag.alert { background: var(--bad-soft); color: var(--bad); }
+  .explain { background: var(--soft); border-left: 3px solid var(--acc); border-radius: 0 9px 9px 0; padding: 8px 12px; color: var(--ink2); font-size: 13px; margin: 10px 0 12px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .row .lbl { color: var(--mute); font-size: 13px; }
+  .out { margin-top: 4px; min-height: 40px; }
+  .placeholder { color: #94a3b8; font-size: 13px; padding: 14px; border: 1px dashed var(--line); border-radius: 10px; text-align: center; }
+
+  .stag { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; vertical-align: middle; }
+  .stag::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: currentColor; }
+  .stag.shard1 { background: var(--s1-soft); color: var(--s1); } .stag.shard2 { background: var(--s2-soft); color: var(--s2); } .stag.shard3 { background: var(--s3-soft); color: var(--s3); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--mute); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; background: var(--soft); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .scroll { max-height: 290px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .scroll table th { position: sticky; top: 0; }
+
+  .result { border-radius: 12px; padding: 12px 14px; border: 1px solid var(--line); }
+  .result.ok { background: #f6fef9; border-color: #bbf7d0; } .result.err { background: #fff7f7; border-color: #fecaca; } .result.warn { background: #fffbeb; border-color: #fde68a; }
+  .result .title { font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .result .title .ms { margin-left: auto; font-weight: 500; color: var(--mute); font-size: 12px; }
+  .result .desc { color: var(--ink2); font-size: 13px; margin-top: 4px; }
+  .kv { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .kv div { background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; min-width: 0; }
+  .kv span { display: block; font-size: 11.5px; color: var(--mute); } .kv b { font-size: 15px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  details.json { margin-top: 8px; } details.json summary { cursor: pointer; color: var(--mute); font-size: 12.5px; }
+  details.json pre { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 9px; max-height: 220px; overflow: auto; font-size: 12px; margin: 6px 0 0; }
+
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .step { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: var(--soft); position: relative; transition: .25s; }
+  .step b { display: block; font-size: 12.5px; } .step span { font-size: 11.5px; color: var(--mute); }
+  .step .ic { position: absolute; top: 8px; right: 9px; font-size: 13px; font-weight: 800; }
+  .step.done { background: var(--ok-soft); border-color: #86efac; } .step.done .ic { color: var(--ok); }
+  .step.fail { background: var(--bad-soft); border-color: #fca5a5; } .step.fail .ic { color: var(--bad); }
+  .step.skip { opacity: .4; } .step.pending { background: var(--warn-soft); border-color: #fcd34d; }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .presets button { padding: 5px 10px; font-size: 12.5px; }
+
+  .agg { display: grid; grid-template-columns: 340px 1fr; gap: 24px; }
+  .total { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 2px 0 10px; }
+  .bar { display: grid; grid-template-columns: 70px 1fr 120px; align-items: center; gap: 8px; margin: 7px 0; font-size: 13px; }
+  .bar .track { height: 12px; background: var(--soft); border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+  .bar .fill { height: 100%; border-radius: 6px; transition: width .5s; }
+  .bar .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2); }
+  .rbar { display: inline-block; height: 8px; border-radius: 4px; background: #a5b4fc; vertical-align: middle; margin-right: 6px; }
+
+  .cmd { display: flex; align-items: center; gap: 8px; background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 8px 8px 8px 14px; margin: 6px 0; }
+  .cmd code { flex: 1; color: #e2e8f0; } .cmd button { padding: 5px 10px; font-size: 12px; background: #334155; }
+  .avail td:first-child { font-weight: 600; }
+  .yes { color: var(--ok); font-weight: 700; } .no { color: var(--bad); font-weight: 700; } .part { color: var(--warn); font-weight: 700; }
+
+  .modal { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
+  .modal.open { display: flex; }
+  .modal .box { background: #fff; border-radius: var(--r); width: min(880px, 100%); max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  .modal .mh { display: flex; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .modal .mh h3 { margin: 0; font-size: 16px; } .modal .mh button { margin-left: auto; }
+  .modal .mb { padding: 14px 18px; overflow: auto; }
+  .st { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .st.BEGIN { background: var(--soft); color: var(--ink2); border: 1px solid var(--line); } .st.COMMIT { background: #e0e7ff; color: #3730a3; }
+  .st.END { background: var(--ok-soft); color: #166534; } .st.ABORT { background: var(--bad-soft); color: var(--bad); } .st.RECOVERED { background: var(--warn-soft); color: #92400e; }
+
+  footer { text-align: center; color: var(--mute); font-size: 12.5px; padding: 10px 0 30px; }
+  footer a { color: var(--acc); }
+
+  @media (max-width: 1080px) { .c6, .c4, .c8 { grid-column: span 12; } .agg { grid-template-columns: 1fr; } }
+  @media (max-width: 720px) { .shards { grid-template-columns: 1fr; } .steps, .kv { grid-template-columns: repeat(2, 1fr); } .activity { margin-left: 0; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Toko Online Terdistribusi <span style="color:var(--mute);font-weight:400">— sharding · replikasi · 2PC</span></h1>
-  <div class="shards" id="health"></div>
-</header>
-<main>
-  <section>
-    <h2>Sebaran data per shard</h2>
-    <table id="stats"></table>
-    <div class="row" style="margin-top:10px"><button class="sec" onclick="loadAll()">Muat ulang</button></div>
-  </section>
-
-  <section>
-    <h2>Cari pelanggan (query 1 shard)</h2>
-    <div class="row"><input id="cid" type="number" value="7"><button onclick="show(`/customers/${cid.value}`)">Cari</button></div>
-    <h2 style="margin-top:14px">Scatter-gather</h2>
-    <div class="row">
-      <select id="region" style="width:auto"><option value="">semua region</option><option>Jawa Barat</option><option>Jawa Tengah</option><option>Jawa Timur</option><option>Sumatera</option><option>Kalimantan</option><option>Sulawesi</option></select>
-      <button onclick="scatterQ()">Jalankan</button>
+  <div class="htop">
+    <div>
+      <h1>Toko Online Terdistribusi</h1>
+      <p>3 shard PostgreSQL · hash sharding <code style="color:#e0e7ff">md5(customer_id) mod N</code> · replikasi produk · Two-Phase Commit</p>
     </div>
-    <pre id="out1">—</pre>
+    <div class="live" id="live"><i></i><span id="liveText">Memantau shard…</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="topo">
+    <div class="flow">
+      <span class="node">Browser</span><span class="arrow">→</span>
+      <span class="node">Router &amp; Koordinator 2PC <small>API :3000</small></span><span class="arrow">→</span>
+      <span class="node">3 shard <small>Docker</small></span>
+      <div class="activity" id="activity">Belum ada query. Shard yang disentuh query akan <b style="color:var(--acc)">menyala</b>.</div>
+    </div>
+    <div class="shards" id="shards"></div>
   </section>
 
-  <section>
-    <h2>Transfer saldo (2PC bila lintas shard)</h2>
-    <div class="row">dari <input id="tf" type="number" value="1"> ke <input id="tt" type="number" value="2"> Rp <input id="ta" type="number" value="250"></div>
-    <div class="row"><button onclick="transfer()">Transfer</button><button class="sec" onclick="show('/admin/prepared','out2')">Lihat prepared</button><button class="sec" onclick="show('/admin/coordinator-log','out2')">Log koordinator</button></div>
-    <pre id="out2">—</pre>
-  </section>
+  <div class="grid">
+    <section class="card c6">
+      <div class="chead"><div class="num">1</div><div><h2>Query satu shard</h2><div class="sub">Cari pelanggan berdasarkan ID (shard key)</div></div>
+        <div class="tags"><span class="tag info">1 shard</span><span class="tag cp">CP per kunci</span></div></div>
+      <div class="explain">Router menghitung <code>md5(id) mod 3</code> lalu mengirim query <b>hanya</b> ke shard pemilik data. Murah dan cepat, berapa pun jumlah shard.</div>
+      <div class="row">
+        <span class="lbl">ID pelanggan</span><input id="cid" type="number" value="7" min="1" style="width:110px">
+        <button onclick="findCustomer()">Cari</button>
+        <span class="lbl" style="margin-left:auto">Coba: <button class="plain" onclick="cid.value=1;findCustomer()">1</button><button class="plain" onclick="cid.value=2;findCustomer()">2</button><button class="plain" onclick="cid.value=3;findCustomer()">3</button></span>
+      </div>
+      <div class="out" id="outCustomer"><div class="placeholder">Hasil pencarian tampil di sini</div></div>
+    </section>
 
-  <section>
-    <h2>Produk (tabel replikasi)</h2>
-    <table id="products"></table>
-  </section>
+    <section class="card c6">
+      <div class="chead"><div class="num">2</div><div><h2>Scatter-gather</h2><div class="sub">Daftar pelanggan tanpa shard key</div></div>
+        <div class="tags"><span class="tag info">semua shard</span><span class="tag cp" id="sgTag">CP</span></div></div>
+      <div class="explain">Region bukan shard key, jadi query dikirim ke <b>semua</b> shard secara paralel (<i>scatter</i>), lalu hasilnya digabung dan diurutkan di router (<i>gather</i>).</div>
+      <div class="row">
+        <select id="region"><option value="">Semua region</option><option>Jawa Barat</option><option>Jawa Tengah</option><option>Jawa Timur</option><option>Sumatera</option><option>Kalimantan</option><option>Sulawesi</option></select>
+        <button onclick="scatter()">Jalankan</button>
+        <label class="chk" style="margin-left:auto"><input type="checkbox" id="partial" onchange="sgTag.textContent=this.checked?'AP':'CP';sgTag.className='tag '+(this.checked?'ap':'cp')"> Izinkan hasil parsial (mode AP)</label>
+      </div>
+      <div class="out" id="outScatter"><div class="placeholder">Hasil gabungan dari semua shard tampil di sini</div></div>
+    </section>
 
-  <section>
-    <h2>Agregasi lintas shard</h2>
-    <div id="total" style="font-size:20px;font-weight:600;margin-bottom:8px"></div>
-    <table id="sales"></table>
-  </section>
+    <section class="card c8">
+      <div class="chead"><div class="num">3</div><div><h2>Transfer saldo</h2><div class="sub">Transaksi lintas shard dengan Two-Phase Commit</div></div>
+        <div class="tags"><span class="tag cp">CP · atomik</span></div></div>
+      <div class="explain">Jika kedua akun di shard yang sama, cukup transaksi lokal. Jika berbeda, koordinator menjalankan <b>2PC</b>: semua shard harus siap (PREPARE) sebelum keputusan COMMIT dicatat ke log, sehingga uang tidak pernah hilang atau tercipta.</div>
+      <div class="presets">
+        <span class="lbl" style="color:var(--mute);font-size:13px;align-self:center">Skenario:</span>
+        <button class="ghost" onclick="preset(3,1,250)">Lintas shard (3 → 1)</button>
+        <button class="ghost" onclick="preset(3,6,250)">Satu shard (3 → 6)</button>
+        <button class="ghost" onclick="preset(3,1,99999999)">Saldo tidak cukup</button>
+      </div>
+      <div class="row">
+        <span class="lbl">Dari</span><input id="tf" type="number" value="3" style="width:90px">
+        <span class="lbl">ke</span><input id="tt" type="number" value="1" style="width:90px">
+        <span class="lbl">Rp</span><input id="ta" type="number" value="250" style="width:130px">
+        <button id="btnTransfer" onclick="transfer()">Transfer</button>
+        <span style="margin-left:auto;display:flex;gap:6px"><button class="ghost" onclick="openLog()">Log koordinator</button><button class="ghost" onclick="openPrepared()">Transaksi prepared</button></span>
+      </div>
+      <div class="steps" id="steps">
+        <div class="step"><span class="ic"></span><b>1 · Kerja lokal</b><span>BEGIN + UPDATE saldo di tiap shard</span></div>
+        <div class="step"><span class="ic"></span><b>2 · PREPARE</b><span>Semua shard vote siap commit</span></div>
+        <div class="step"><span class="ic"></span><b>3 · Keputusan</b><span>COMMIT dicatat ke log (fsync)</span></div>
+        <div class="step"><span class="ic"></span><b>4 · COMMIT PREPARED</b><span>Perubahan permanen di tiap shard</span></div>
+      </div>
+      <div class="out" id="outTransfer"><div class="placeholder">Pilih skenario di atas, lalu klik Transfer</div></div>
+    </section>
+
+    <section class="card c4">
+      <div class="chead"><div class="num">4</div><div><h2>Produk</h2><div class="sub">Tabel direplikasi penuh</div></div>
+        <div class="tags"><span class="tag ap">AP baca</span></div></div>
+      <div class="explain">Setiap shard punya salinan lengkap. Dibaca dari <b>satu replika acak</b>; jika mati, otomatis pindah ke replika lain (failover).</div>
+      <div class="row"><span class="lbl" id="prodFrom">Dibaca dari: –</span><button class="ghost" style="margin-left:auto" onclick="loadProducts()">Baca lagi</button></div>
+      <div id="outProducts"></div>
+    </section>
+
+    <section class="card c12">
+      <div class="chead"><div class="num">5</div><div><h2>Agregasi lintas shard</h2><div class="sub">Map di tiap shard, reduce di router</div></div>
+        <div class="tags"><span class="tag info">semua shard</span><span class="tag cp">CP</span><button class="ghost" onclick="loadAgg(true)" style="padding:4px 10px;font-size:12.5px">Hitung ulang</button></div></div>
+      <div class="agg">
+        <div>
+          <div class="explain" style="margin-top:6px">Tiap shard menghitung <code>SUM(balance)</code> miliknya (map), lalu router menjumlahkan (reduce).</div>
+          <div style="color:var(--mute);font-size:12.5px">Total saldo seluruh pelanggan</div>
+          <div class="total" id="total">–</div>
+          <div id="perShard"></div>
+        </div>
+        <div>
+          <div class="explain" style="margin-top:6px">Penjualan per region: tiap shard mengirim <b>(jumlah, total)</b> parsial, lalu rata-rata dihitung di router sebagai Σtotal ÷ Σjumlah, bukan rata-rata dari rata-rata.</div>
+          <div id="regions"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card c12">
+      <div class="chead"><div class="num">6</div><div><h2>Uji kegagalan node &amp; CAP</h2><div class="sub">Matikan satu shard dan lihat fitur mana yang tetap jalan</div></div>
+        <div class="tags"><span class="tag info" id="availBadge">Semua shard hidup</span></div></div>
+      <div class="agg">
+        <div>
+          <div class="explain" style="margin-top:6px">Jalankan perintah ini di terminal WSL. Status shard di atas dan tabel di samping berubah otomatis dalam ±3 detik.</div>
+          <div class="cmd"><code>docker compose stop shard2</code><button onclick="copyCmd(this)">Salin</button></div>
+          <div class="cmd"><code>docker compose start shard2</code><button onclick="copyCmd(this)">Salin</button></div>
+          <div class="cmd"><code>curl -X POST localhost:3000/admin/recover</code><button onclick="copyCmd(this)">Salin</button></div>
+          <div style="color:var(--mute);font-size:12.5px;margin-top:6px">Perintah ketiga hanya diperlukan bila ada transaksi in-doubt.</div>
+        </div>
+        <div>
+          <table class="avail"><thead><tr><th>Fitur</th><th>Pilihan CAP</th><th>Status sekarang</th></tr></thead><tbody id="availBody"></tbody></table>
+        </div>
+      </div>
+    </section>
+  </div>
 </main>
+<footer>Proyek Akhir DDBMS · Try Dymaz Prayoga (2330511020) · <a href="https://github.com/Brayen077/ddbms-toko" target="_blank" rel="noopener">github.com/Brayen077/ddbms-toko</a></footer>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="box"><div class="mh"><h3 id="modalTitle"></h3><button class="ghost" onclick="closeModal()">Tutup</button></div><div class="mb" id="modalBody"></div></div>
+</div>
+
 <script>
-const rp = (n) => 'Rp ' + Number(n).toLocaleString('id-ID');
-const get = async (u) => { const r = await fetch(u); return { status: r.status, shards: r.headers.get('X-Shards-Touched'), body: await r.json() }; };
-async function show(u, target = 'out1') {
-  const r = await get(u);
-  document.getElementById(target).textContent = `HTTP ${r.status}  shard disentuh: ${r.shards || '-'}\n` + JSON.stringify(r.body, null, 2);
-}
-async function scatterQ() {
+const $ = (id) => document.getElementById(id);
+const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+const num = (n) => Number(n || 0).toLocaleString('id-ID');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const stag = (s) => s ? `<span class="stag ${esc(s)}">${esc(s)}</span>` : '';
+const SHARD_COLOR = { shard1: 'var(--s1)', shard2: 'var(--s2)', shard3: 'var(--s3)' };
+let health = { shards: [] };
+const downList = () => (health.shards || []).filter((s) => !s.up).map((s) => s.shard);
+
+// ---------------------------------------------------------- pemanggil API
+async function api(method, url, body, { track = true } = {}) {
   const t = performance.now();
-  const r = await get('/customers' + (region.value ? `?region=${encodeURIComponent(region.value)}` : ''));
-  out1.textContent = `HTTP ${r.status}  shard disentuh: ${r.shards}  (${Math.round(performance.now() - t)} ms)\n${Array.isArray(r.body) ? r.body.length + ' baris, 5 pertama:\n' + JSON.stringify(r.body.slice(0, 5), null, 2) : JSON.stringify(r.body, null, 2)}`;
+  let r, data;
+  try {
+    r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+    data = await r.json().catch(() => ({}));
+  } catch (e) {
+    const res = { ok: false, status: 0, ms: Math.round(performance.now() - t), data: { error: 'Server API tidak bisa dihubungi. Pastikan npm start masih berjalan.' }, shards: [], method, url };
+    if (track) activity(res);
+    return res;
+  }
+  const shards = (r.headers.get('X-Shards-Touched') || '').split(',').filter(Boolean);
+  const res = { ok: r.ok, status: r.status, ms: Math.round(performance.now() - t), data, shards, method, url };
+  if (track) { activity(res); flash(shards); }
+  return res;
+}
+function activity(res) {
+  const color = res.ok ? 'var(--ok)' : 'var(--bad)';
+  $('activity').innerHTML = `<span style="color:${color};font-weight:700">${res.status || 'ERR'}</span> <b>${esc(res.method)} ${esc(res.url)}</b>
+    <span>→</span> ${res.shards.length ? res.shards.map(stag).join(' ') : '<span style="color:var(--mute)">tidak ada shard</span>'}
+    <span style="color:var(--mute)">· ${res.ms} ms</span>`;
+}
+let flashTimer;
+function flash(names) {
+  document.querySelectorAll('.shard').forEach((el) => el.classList.toggle('hit', names.includes(el.dataset.name)));
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => document.querySelectorAll('.shard.hit').forEach((el) => el.classList.remove('hit')), 2500);
+}
+function friendly(res) {
+  const d = res.data || {}, m = d.error || '';
+  if (res.status === 0) return m;
+  if (d.code === '55P03') return 'Data sedang dikunci oleh transaksi 2PC yang menggantung (in-doubt). Jalankan recovery untuk menyelesaikannya.';
+  if (d.code === '23514') return 'Saldo tidak cukup, sehingga shard pengirim memberi vote NO dan seluruh transaksi dibatalkan.';
+  if (d.code === '23505') return 'Data dengan ID ini sudah ada.';
+  const down = downList();
+  if (res.status === 503) return `Shard tidak tersedia${down.length ? ' (' + down.join(', ') + ' mati)' : ''}. Sistem menolak permintaan demi konsistensi data.`;
+  if (res.status === 404) return m || 'Data tidak ditemukan.';
+  return m || 'Terjadi galat.';
+}
+const jsonBox = (data) => `<details class="json"><summary>Lihat respons JSON</summary><pre>${esc(JSON.stringify(data, null, 2))}</pre></details>`;
+const resultBox = (kind, icon, title, desc, ms, extra = '') =>
+  `<div class="result ${kind}"><div class="title">${icon} ${title}${ms != null ? `<span class="ms">${ms} ms</span>` : ''}</div>${desc ? `<div class="desc">${desc}</div>` : ''}${extra}</div>`;
+
+// ---------------------------------------------------------- status shard (otomatis tiap 3 detik)
+async function refreshShards() {
+  try {
+    const [h, s] = await Promise.all([fetch('/health').then((r) => r.json()), fetch('/stats').then((r) => r.json())]);
+    health = h;
+    const stats = Object.fromEntries((s.per_shard || []).map((x) => [x.shard, x]));
+    const totalCust = (s.per_shard || []).reduce((a, x) => a + x.customers, 0) || 1;
+    const cont = $('shards');
+    if (cont.children.length !== h.shards.length) {
+      cont.innerHTML = h.shards.map((x) => `<div class="shard" data-name="${x.shard}"><span class="hitlabel">disentuh query</span>
+        <div class="top"><h3><span class="sw" style="background:${SHARD_COLOR[x.shard] || '#94a3b8'}"></span>${x.shard} <span class="port">:${x.port}</span></h3><span class="status">hidup</span></div>
+        <div class="nums"><div><b data-k="customers">–</b><span>pelanggan</span></div><div><b data-k="orders">–</b><span>pesanan</span></div><div><b data-k="products">–</b><span>produk (replika)</span></div></div></div>`).join('');
+    }
+    for (const x of h.shards) {
+      const el = cont.querySelector(`[data-name="${x.shard}"]`);
+      el.classList.toggle('down', !x.up);
+      el.querySelector('.status').textContent = x.up ? 'hidup' : 'MATI';
+      const st = stats[x.shard];
+      for (const k of ['customers', 'orders', 'products']) el.querySelector(`[data-k="${k}"]`).textContent = st ? num(st[k]) : '–';
+      el.title = st ? `${(st.customers / totalCust * 100).toFixed(1)}% dari seluruh pelanggan` : 'tidak tersedia';
+    }
+    const down = downList(), time = new Date().toLocaleTimeString('id-ID');
+    $('live').classList.toggle('alert', down.length > 0);
+    $('liveText').textContent = down.length ? `${down.join(', ')} MATI · ${time}` : `${h.shards.length} shard hidup · diperbarui ${time}`;
+    renderAvailability(h.shards);
+  } catch {
+    $('live').classList.add('alert');
+    $('liveText').textContent = 'Server API tidak terhubung';
+  }
+}
+
+function renderAvailability(list) {
+  const up = list.filter((s) => s.up).map((s) => s.shard), down = list.filter((s) => !s.up).map((s) => s.shard);
+  const all = down.length === 0, any = up.length > 0;
+  const Y = '<span class="yes">✔ Tersedia</span>', N = '<span class="no">✖ Ditolak (503)</span>';
+  const P = (t) => `<span class="part">⚠ ${t}</span>`;
+  const rows = [
+    ['Cari pelanggan by ID', 'CP per kunci', all ? Y : any ? P(`Hanya ID di ${up.join(', ')}`) : N],
+    ['Daftar pelanggan (strict)', 'CP', all ? Y : N],
+    ['Daftar pelanggan (parsial)', 'AP', all ? Y : any ? P(`Data dari ${up.join(', ')} saja`) : N],
+    ['Baca produk', 'AP', any ? Y : N],
+    ['Tambah produk (write-all)', 'CP', all ? Y : N],
+    ['Transfer saldo (2PC)', 'CP', all ? Y : any ? P(`Hanya antar akun di ${up.join(', ')}`) : N],
+    ['Total saldo / laporan', 'CP', all ? Y : N],
+  ];
+  $('availBody').innerHTML = rows.map((r) => `<tr><td>${r[0]}</td><td><span class="tag ${r[1].startsWith('AP') ? 'ap' : 'cp'}">${r[1]}</span></td><td>${r[2]}</td></tr>`).join('');
+  $('availBadge').textContent = all ? 'Semua shard hidup' : `${down.join(', ')} mati`;
+  $('availBadge').className = 'tag ' + (all ? 'info' : 'alert');
+}
+
+// ---------------------------------------------------------- 1. query satu shard
+async function findCustomer() {
+  const id = Number($('cid').value);
+  const res = await api('GET', `/customers/${id}`);
+  const d = res.data || {};
+  if (res.ok) {
+    $('outCustomer').innerHTML = resultBox('ok', '✔', `${esc(d.name)} ditemukan di ${stag(d.shard)}`, `Router langsung mengarahkan ID ${id} ke ${d.shard}; shard lain tidak disentuh.`, res.ms,
+      `<div class="kv"><div><span>ID</span><b>${d.id}</b></div><div><span>Nama</span><b>${esc(d.name)}</b></div><div><span>Region</span><b>${esc(d.region)}</b></div><div><span>Saldo</span><b>${rp(d.balance)}</b></div></div>${jsonBox(d)}`);
+  } else if (res.status === 404) {
+    $('outCustomer').innerHTML = resultBox('warn', '!', `ID ${id} tidak ada di ${stag(d.shard)}`, 'Router tetap hanya memeriksa shard pemilik ID ini.', res.ms, jsonBox(d));
+  } else {
+    $('outCustomer').innerHTML = resultBox('err', '✖', 'Query gagal', friendly(res) + ' Pelanggan di shard lain tetap bisa dicari.', res.ms, jsonBox(d));
+  }
+}
+
+// ---------------------------------------------------------- 2. scatter-gather
+async function scatter() {
+  const q = new URLSearchParams();
+  if ($('region').value) q.set('region', $('region').value);
+  if ($('partial').checked) q.set('partial', '1');
+  const res = await api('GET', '/customers' + (q.toString() ? '?' + q : ''));
+  if (!res.ok) {
+    $('outScatter').innerHTML = resultBox('err', '✖', 'Scatter-gather ditolak (mode CP)', friendly(res) + ' Centang "Izinkan hasil parsial" untuk tetap menampilkan data dari shard yang hidup (mode AP).', res.ms, jsonBox(res.data));
+    return;
+  }
+  const rows = Array.isArray(res.data) ? res.data : res.data.rows;
+  const failed = Array.isArray(res.data) ? [] : res.data.failed;
+  const per = {}; rows.forEach((r) => { per[r.shard] = (per[r.shard] || 0) + 1; });
+  const title = failed.length ? `Hasil PARSIAL: ${num(rows.length)} pelanggan` : `${num(rows.length)} pelanggan digabung dari ${Object.keys(per).length} shard`;
+  const desc = failed.length ? `${failed.map((f) => f.shard).join(', ')} tidak menjawab, jadi datanya tidak ikut ditampilkan. Sistem tetap menjawab (mode AP).` : 'Setiap shard mengirim bagiannya, lalu router menggabungkan dan mengurutkan berdasarkan ID.';
+  $('outScatter').innerHTML = resultBox(failed.length ? 'warn' : 'ok', failed.length ? '⚠' : '✔', title, desc, res.ms,
+    `<div class="chips">${Object.entries(per).sort().map(([s, n]) => `${stag(s)}<span style="font-size:12.5px;color:var(--ink2);margin-right:8px">${num(n)} baris</span>`).join('')}</div>
+     <div class="scroll"><table><thead><tr><th>ID</th><th>Nama</th><th>Region</th><th class="n">Saldo</th><th>Shard</th></tr></thead><tbody>
+     ${rows.slice(0, 50).map((r) => `<tr><td>${r.id}</td><td>${esc(r.name)}</td><td>${esc(r.region)}</td><td class="n">${rp(r.balance)}</td><td>${stag(r.shard)}</td></tr>`).join('')}
+     </tbody></table></div><div style="color:var(--mute);font-size:12px;margin-top:6px">Menampilkan ${Math.min(50, rows.length)} baris pertama dari ${num(rows.length)}.</div>`);
+}
+
+// ---------------------------------------------------------- 3. transfer 2PC
+function preset(a, b, amt) { $('tf').value = a; $('tt').value = b; $('ta').value = amt; }
+function setSteps(states) {
+  const icons = { done: '✔', fail: '✖', pending: '…' };
+  document.querySelectorAll('#steps .step').forEach((el, i) => { el.className = 'step ' + (states[i] || ''); el.querySelector('.ic').textContent = icons[states[i]] || ''; });
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function animateSteps(final) {
+  for (let i = 0; i < final.length; i++) { setSteps(final.slice(0, i + 1)); await sleep(200); }
 }
 async function transfer() {
-  const r = await fetch('/transfer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: +tf.value, to: +tt.value, amount: +ta.value }) });
-  out2.textContent = `HTTP ${r.status}\n` + JSON.stringify(await r.json(), null, 2);
-  loadAll();
+  const body = { from: Number($('tf').value), to: Number($('tt').value), amount: Number($('ta').value) };
+  $('btnTransfer').disabled = true; setSteps([]);
+  $('outTransfer').innerHTML = '<div class="placeholder">Memproses transaksi…</div>';
+  const res = await api('POST', '/transfer', body);
+  $('btnTransfer').disabled = false;
+  const d = res.data || {};
+  if (res.ok && d.mode === 'local') {
+    setSteps(['done', 'skip', 'skip', 'skip']);
+    $('outTransfer').innerHTML = resultBox('ok', '✔', `Transfer ${rp(body.amount)} berhasil · transaksi lokal di ${stag(d.shard)}`,
+      `Akun ${body.from} dan ${body.to} berada di shard yang sama, jadi cukup satu transaksi biasa tanpa 2PC (langkah 2–4 tidak diperlukan).`, res.ms, jsonBox(d));
+    loadAgg();
+  } else if (res.ok) {
+    const pend = d.pending_commit || [];
+    await animateSteps(['done', 'done', 'done', pend.length ? 'pending' : 'done']);
+    $('outTransfer').innerHTML = resultBox(pend.length ? 'warn' : 'ok', '✔', `Transfer ${rp(body.amount)} berhasil dengan 2PC`,
+      `Partisipan ${d.participants.map(stag).join(' ')} · ID transaksi <code>${esc(d.gid)}</code>. ` +
+      (pend.length ? `${pend.join(', ')} belum bisa dihubungi saat COMMIT. Keputusan sudah tercatat di log, jadi loop recovery akan menuntaskannya otomatis.` : 'Kedua shard berubah bersamaan, total saldo sistem tetap.'), res.ms, jsonBox(d));
+    loadAgg();
+  } else {
+    let steps = ['fail', 'skip', 'skip', 'skip'], title = 'Transaksi dibatalkan (ROLLBACK)';
+    if (d.code === '23514') title = 'Vote NO: transaksi dibatalkan';
+    else if (d.code === '55P03') title = 'Akun terkunci oleh transaksi in-doubt';
+    else if (res.status === 503) { steps = ['fail', 'fail', 'skip', 'skip']; title = 'Shard tidak menjawab: 2PC di-abort'; }
+    else if (res.status === 400) { steps = ['skip', 'skip', 'skip', 'skip']; title = 'Permintaan tidak valid'; }
+    else if (res.status === 404) title = 'Akun tidak ditemukan: dibatalkan';
+    await animateSteps(steps);
+    const extra = d.code === '55P03' ? '<div style="margin-top:8px"><button class="ghost" onclick="recoverNow()">Jalankan recovery sekarang</button></div>' : '';
+    $('outTransfer').innerHTML = resultBox('err', '✖', title, friendly(res) + (res.status === 400 && !d.code ? '' : ' Tidak ada saldo yang berubah di shard mana pun.'), res.ms, extra + jsonBox(d));
+  }
 }
-async function loadAll() {
-  const h = (await get('/health')).body;
-  health.innerHTML = h.shards.map((s) => `<span class="pill ${s.up ? 'up' : 'down'}">${s.shard}:${s.port} ${s.up ? 'hidup' : 'mati'}</span>`).join('');
-  const st = (await get('/stats')).body;
-  stats.innerHTML = '<tr><th>Shard</th><th class="num">Pelanggan</th><th class="num">Pesanan</th><th class="num">Produk</th></tr>' +
-    st.per_shard.map((s) => `<tr><td>${s.shard}</td><td class="num">${s.customers}</td><td class="num">${s.orders}</td><td class="num">${s.products}</td></tr>`).join('') +
-    st.failed.map((f) => `<tr><td>${f.shard}</td><td colspan="3" style="color:var(--bad)">tidak tersedia</td></tr>`).join('');
-  const p = await get('/products');
-  products.innerHTML = '<tr><th>ID</th><th>Nama</th><th class="num">Harga</th></tr>' + (Array.isArray(p.body) ? p.body.map((x) => `<tr><td>${x.id}</td><td>${x.name}</td><td class="num">${rp(x.price)}</td></tr>`).join('') : '') +
-    `<tr><td colspan="3" style="color:var(--mute)">dibaca dari ${p.shards || '-'}</td></tr>`;
-  const t = await get('/total-balance');
-  total.textContent = t.status === 200 ? 'Total saldo: ' + rp(t.body.total) : 'Total saldo: tidak tersedia (shard mati)';
-  const s = await get('/report/sales-by-region');
-  sales.innerHTML = '<tr><th>Region</th><th class="num">Pesanan</th><th class="num">Pendapatan</th><th class="num">Rata-rata</th></tr>' +
-    (Array.isArray(s.body) ? s.body.map((r) => `<tr><td>${r.region}</td><td class="num">${r.orders}</td><td class="num">${rp(r.revenue)}</td><td class="num">${rp(r.avg_order)}</td></tr>`).join('') : '');
+async function recoverNow() {
+  const res = await api('POST', '/admin/recover');
+  const list = (res.data && res.data.resolved) || [];
+  $('outTransfer').innerHTML = resultBox('ok', '✔', `Recovery selesai: ${list.length} transaksi diselesaikan`, list.length ? list.map((r) => `${r.action} di ${r.shard}`).join(', ') : 'Tidak ada transaksi in-doubt.', res.ms);
+  loadAgg();
 }
-loadAll();
+
+// ---------------------------------------------------------- modal log & prepared
+function openModal(title, html) { $('modalTitle').textContent = title; $('modalBody').innerHTML = html; $('modal').classList.add('open'); }
+function closeModal() { $('modal').classList.remove('open'); }
+function logNote(r) {
+  if (r.participants) return r.participants.map(stag).join(' ') + (r.meta && r.meta.op ? ` <span style="color:var(--mute)">${esc(r.meta.op)}</span>` : '');
+  if (r.reason) return esc(r.reason);
+  if (r.action) return `${esc(r.action)} di ${stag(r.shard)}`;
+  return '';
+}
+async function openLog() {
+  const res = await api('GET', '/admin/coordinator-log', null, { track: false });
+  const rows = (Array.isArray(res.data) ? res.data : []).slice().reverse();
+  openModal('Log koordinator 2PC (30 entri terakhir)', `<div class="explain" style="margin-top:0">Keputusan <b>COMMIT</b> dicatat (fsync) sebelum diumumkan ke shard. Jika koordinator crash, log inilah yang menentukan transaksi di-COMMIT atau di-ROLLBACK saat ia hidup lagi.</div>` +
+    (rows.length ? `<table><thead><tr><th>Waktu</th><th>Status</th><th>ID transaksi</th><th>Keterangan</th></tr></thead><tbody>${rows.map((r) => `<tr><td class="mono">${new Date(r.ts).toLocaleTimeString('id-ID')}</td><td><span class="st ${esc(r.state)}">${esc(r.state)}</span></td><td class="mono">${esc(r.gid)}</td><td>${logNote(r)}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="placeholder">Log masih kosong. Lakukan transfer lintas shard dulu.</div>'));
+}
+async function openPrepared() {
+  const res = await api('GET', '/admin/prepared', null, { track: false });
+  const per = (res.data && res.data.per_shard) || [], failed = (res.data && res.data.failed) || [];
+  const total = per.reduce((a, p) => a + p.prepared.length, 0);
+  openModal('Transaksi prepared (in-doubt) per shard', `<div class="explain" style="margin-top:0">Transaksi yang sudah vote YES tetapi belum menerima keputusan. Normalnya <b>kosong</b>; isinya muncul bila koordinator crash di tengah 2PC.</div>
+    <table><thead><tr><th>Shard</th><th>Transaksi prepared</th></tr></thead><tbody>
+    ${per.map((p) => `<tr><td>${stag(p.shard)}</td><td>${p.prepared.length ? p.prepared.map((x) => `<code>${esc(x.gid)}</code>`).join('<br>') : '<span class="yes">kosong</span>'}</td></tr>`).join('')}
+    ${failed.map((f) => `<tr><td>${stag(f.shard)}</td><td><span class="no">shard mati</span></td></tr>`).join('')}
+    </tbody></table>${total ? '<div style="margin-top:10px"><button onclick="closeModal();recoverNow()">Jalankan recovery</button></div>' : ''}`);
+}
+
+// ---------------------------------------------------------- 4. produk
+async function loadProducts(track = true) {
+  const res = await api('GET', '/products', null, { track });
+  if (!res.ok) {
+    $('prodFrom').innerHTML = '<span class="no">Semua replika mati</span>';
+    $('outProducts').innerHTML = resultBox('err', '✖', 'Produk tidak dapat dibaca', friendly(res), res.ms);
+    return;
+  }
+  const down = downList();
+  $('prodFrom').innerHTML = `Dibaca dari ${stag(res.shards[0])} <span style="color:var(--mute)">· ${res.ms} ms</span>${down.length ? ' <span class="yes" style="font-size:12px">failover aktif</span>' : ''}`;
+  $('outProducts').innerHTML = `<table><thead><tr><th>ID</th><th>Produk</th><th class="n">Harga</th></tr></thead><tbody>${res.data.map((p) => `<tr><td>${p.id}</td><td>${esc(p.name)}</td><td class="n">${rp(p.price)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// ---------------------------------------------------------- 5. agregasi
+async function loadAgg(track = false) {
+  const t = await api('GET', '/total-balance', null, { track });
+  if (t.ok) {
+    $('total').textContent = rp(t.data.total);
+    const max = Math.max(...t.data.per_shard.map((p) => p.sum), 1);
+    $('perShard').innerHTML = t.data.per_shard.map((p) => `<div class="bar">${stag(p.shard)}<div class="track"><div class="fill" style="width:${p.sum / max * 100}%;background:${SHARD_COLOR[p.shard]}"></div></div><span class="v">${rp(p.sum)}</span></div>`).join('') +
+      `<div style="font-size:12px;color:var(--mute);margin-top:6px">${t.data.per_shard.map((p) => rp(p.sum)).join(' + ')} = <b style="color:var(--ink)">${rp(t.data.total)}</b></div>`;
+  } else {
+    $('total').innerHTML = '<span class="no" style="font-size:20px">Tidak tersedia</span>';
+    $('perShard').innerHTML = resultBox('err', '✖', 'Agregasi ditolak (CP)', friendly(t) + ' Total dari sebagian shard saja akan menyesatkan.', t.ms);
+  }
+  const r = await api('GET', '/report/sales-by-region', null, { track: false });
+  if (r.ok) {
+    const max = Math.max(...r.data.map((x) => x.revenue), 1);
+    $('regions').innerHTML = `<table><thead><tr><th>Region</th><th class="n">Pesanan</th><th>Pendapatan</th><th class="n">Rata-rata</th></tr></thead><tbody>${r.data.map((x) => `<tr><td>${esc(x.region)}</td><td class="n">${num(x.orders)}</td><td><span class="rbar" style="width:${Math.max(4, x.revenue / max * 120)}px"></span>${rp(x.revenue)}</td><td class="n">${rp(x.avg_order)}</td></tr>`).join('')}</tbody></table>`;
+  } else {
+    $('regions').innerHTML = resultBox('err', '✖', 'Laporan region tidak tersedia', friendly(r), r.ms);
+  }
+}
+
+// ---------------------------------------------------------- util & mulai
+function copyCmd(btn) {
+  const text = btn.previousElementSibling.textContent;
+  const done = () => { btn.textContent = 'Tersalin'; setTimeout(() => (btn.textContent = 'Salin'), 1500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done); else done();
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+$('cid').addEventListener('keydown', (e) => { if (e.key === 'Enter') findCustomer(); });
+
+let lastDown = '';
+(async () => {
+  await refreshShards();
+  loadProducts(false); loadAgg();
+  setInterval(async () => {
+    await refreshShards();
+    const now = downList().join(',');
+    if (now !== lastDown) { lastDown = now; loadAgg(); loadProducts(false); } // status shard berubah -> segarkan panel terkait
+  }, 3000);
+})();
 </script>
 </body>
 </html>
