@@ -13,6 +13,8 @@ for (const f of ['benchmark.json', 'failure.json', 'indoubt.json', 'participant-
 
 const ID = {
   nama: process.env.NAMA || 'Try Dymaz Prayoga', nim: process.env.NIM || '2330511020', kelas: process.env.KELAS || '7A',
+  perangkat: process.env.PERANGKAT || 'Laptop Acer Aspire A514-54G, Intel Core i3-1115G4 (2 inti / 4 thread), RAM 8 GB, Windows 11',
+  repo: process.env.REPO_URL || 'https://github.com/Brayen077/ddbms-toko',
   mk: process.env.MATKUL || 'Komputasi Paralel dan Terdistribusi A',
   prodi: 'Program Studi Teknik Informatika', fak: 'Fakultas Sains dan Teknologi', univ: 'Universitas Muhammadiyah Sukabumi',
 };
@@ -88,6 +90,11 @@ const ratio = (k1.rps / c1.rps).toFixed(1).replace('.', ',');
 const stats = has('sample-stats.json') ? read('sample-stats.json').per_shard : [];
 const totalCust = stats.reduce((a, s) => a + s.customers, 0);
 
+// screenshot bukti dari docs/bukti (dilewati bila file tidak ada)
+const shot = (f) => fs.existsSync(path.join(ROOT, 'docs', 'bukti', f));
+const fig = (f, cap, style = 'width:100%') => shot(f) ? `<figure><img src="../docs/bukti/${f}" style="${style};border:1px solid #ccc"><div class="cap">${cap}</div></figure>` : '';
+const pair = (a, b, cap) => shot(a) && shot(b) ? `<figure><div style="display:flex;gap:8pt;align-items:flex-start"><img src="../docs/bukti/${a}" style="width:50%;border:1px solid #ccc"><img src="../docs/bukti/${b}" style="width:50%;border:1px solid #ccc"></div><div class="cap">${cap}</div></figure>` : '';
+
 const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Laporan Proyek Akhir DDBMS - ${ID.nim}</title>
 <style>
 @page { size: A4; margin: 20mm 18mm 18mm; }
@@ -113,11 +120,13 @@ code { font: 8.5pt Consolas, "DejaVu Sans Mono", monospace; } pre { font: 8pt/1.
   <h1>Toko Online Terdistribusi:<br>Sharding, Replikasi, Query Terdistribusi,<br>dan Transaksi Two-Phase Commit</h1>
   <div class="sub" style="margin-bottom:0">Mata Kuliah ${ID.mk}</div>
   <div class="id">Disusun oleh:<br><b>${ID.nama}</b><br>NIM ${ID.nim}<br>Kelas ${ID.kelas}</div>
-  <div class="id" style="margin-top:60pt">${ID.prodi}<br>${ID.fak}<br>${ID.univ}<br>${new Date().getFullYear()}</div>
+  <div class="id" style="margin-top:24pt;font-size:11pt">Repositori kode:<br><a href="${ID.repo}" style="color:#1757ac">${ID.repo}</a></div>
+  <div class="id" style="margin-top:36pt">${ID.prodi}<br>${ID.fak}<br>${ID.univ}<br>${new Date().getFullYear()}</div>
 </section>
 
 <h2>1. Pendahuluan dan Tujuan</h2>
 <p>Proyek ini membangun aplikasi web toko online sederhana di atas database terdistribusi. Domain e-commerce dipilih karena paling ringkas tetapi tetap memuat semua persoalan inti DDBMS: data pelanggan yang tumbuh besar (perlu di-shard), katalog produk yang kecil dan sering dibaca (cocok direplikasi), laporan penjualan lintas wilayah (agregasi lintas shard), dan transfer saldo antar pelanggan (transaksi lintas shard yang wajib atomik).</p>
+<p>Seluruh kode sumber, skrip pengujian, dan hasil mentah pengujian tersedia di repositori <a href="${ID.repo}">${ID.repo}</a>.</p>
 <p>Tujuan proyek: (1) menjalankan 3 shard PostgreSQL dengan Docker Compose; (2) menerapkan dan menjustifikasi strategi fragmentasi dan alokasi; (3) menyediakan query satu shard, scatter-gather, dan agregasi lintas shard; (4) menerapkan transaksi lintas shard dengan Two-Phase Commit (2PC) beserta penanganan kegagalannya; (5) menguji kegagalan node dan menganalisis CAP/PACELC per fitur; (6) mengukur performa dengan autocannon pada konfigurasi 1, 2, dan 3 shard.</p>
 
 <h2>2. Arsitektur Sistem</h2>
@@ -141,6 +150,7 @@ ${[0, 1, 2].map((i) => `<rect x="510" y="${20 + i * 75}" width="200" height="60"
 <tr><td>Global transaction manager</td><td><code>src/twopc.js</code>: koordinator 2PC dengan log keputusan tahan crash dan prosedur recovery otomatis.</td></tr>
 <tr><td>Local DBMS</td><td>Tiga kontainer <code>postgres:16-alpine</code> dengan <code>max_prepared_transactions=50</code>; masing-masing menjamin ACID lokal.</td></tr></table>
 <p>Setiap kontainer dibatasi 256 MB RAM dan 0,75 CPU serta parameter memori PostgreSQL dikecilkan (<code>shared_buffers=32MB</code>), sehingga tiga shard ditambah API berjalan nyaman di WSL2 pada laptop RAM 8 GB.</p>
+${fig('01-docker-ps-seed.png', 'Gambar 2. <code>docker compose ps</code>: ketiga shard berstatus <i>healthy</i>, dan <code>npm run seed</code> menyebar 1.000 pelanggan ke tiga shard.')}
 
 <h2>3. Desain Data: Fragmentasi dan Alokasi</h2>
 <h3>3.1 Skema</h3>
@@ -171,7 +181,8 @@ ${has('sample-total.json') ? `<pre>$ curl localhost:3000/total-balance
 ${JSON.stringify(read('sample-total.json'))}
 $ curl -I localhost:3000/customers   →   ${has('sample-scatter-headers.txt') ? fs.readFileSync(path.join(DIR, 'sample-scatter-headers.txt'), 'utf8').trim() : ''}</pre>` : ''}
 <p>Header <code>X-Shards-Touched</code> dikirim pada setiap respons sehingga jumlah shard yang disentuh tiap query dapat dibuktikan.</p>
-${fs.existsSync(path.join(ROOT, 'docs', 'ui.png')) ? `<figure><img src="../docs/ui.png" style="width:100%;border:1px solid #ccc"><div class="cap">Gambar 2. Antarmuka web: sebaran data, query satu shard, scatter-gather, transfer 2PC, produk replika, dan agregasi lintas shard.</div></figure>` : ''}
+${fig('02-psql-curl.png', 'Gambar 3. Skema tabel di shard1 (<code>\\dt</code>), <code>max_prepared_transactions = 50</code> untuk 2PC, sebaran data (<code>/stats</code>), query satu shard (<code>/customers/7</code> → shard1), dan agregasi lintas shard (<code>/total-balance</code>).')}
+${fs.existsSync(path.join(ROOT, 'docs', 'ui.png')) ? `<figure><img src="../docs/ui.png" style="width:100%;border:1px solid #ccc"><div class="cap">Gambar 4. Antarmuka web: sebaran data, query satu shard, scatter-gather, transfer 2PC, produk replika, dan agregasi lintas shard.</div></figure>` : ''}
 
 <h2 class="pb">5. Transaksi Lintas Shard: Two-Phase Commit</h2>
 <p><code>POST /transfer</code> memindahkan saldo antar pelanggan. Bila kedua akun berada di shard yang sama, router memakai transaksi lokal biasa. Bila berbeda, koordinator menjalankan 2PC. <code>POST /products</code> juga memakai 2PC karena harus menulis ke semua replika secara atomik.</p>
@@ -197,6 +208,7 @@ ${fs.existsSync(path.join(ROOT, 'docs', 'ui.png')) ? `<figure><img src="../docs/
 <p>Shard2 dimatikan (<code>docker compose stop shard2</code>), setiap fitur diuji, lalu shard2 dinyalakan kembali tanpa intervensi lain. ID uji: shard1 = ${fail.ids.shard1.join(', ')}; shard2 = ${fail.ids.shard2}; shard3 = ${fail.ids.shard3}.</p>
 <table><tr><th>Fitur</th><th>HTTP saat shard2 mati</th><th>Hasil</th><th>Waktu (ms)</th><th>HTTP setelah pulih</th><th>Klasifikasi</th></tr>${failRows}</table>
 <p>Total saldo sebelum pengujian ${num(fail.total_before)}, sesudah ${num(fail.total_after)}; selisihnya ${num(fail.total_before - fail.total_after)} tepat sama dengan nilai pesanan yang berhasil dibuat (${fail.invariant_ok ? 'invarian terpenuhi' : 'invarian TIDAK terpenuhi'}). Setelah pulih tidak ada transaksi prepared yang tersisa di shard mana pun, dan semua fitur kembali normal tanpa restart aplikasi. Galat muncul cepat (dalam hitungan milidetik) karena port shard yang mati langsung menolak koneksi; pada partisi jaringan yang paketnya hilang, deteksi mengikuti <code>connectionTimeoutMillis</code> = 2 detik.</p>
+${fig('03-uji-kegagalan-2pc.png', 'Gambar 5. Keluaran <code>npm run test:all</code>: uji shard2 mati dan pulih (Bagian 6) serta empat skenario crash koordinator 2PC (Bagian 5.1).', 'width:88%;display:block;margin:0 auto')}
 <table><tr><th>Fitur</th><th>Saat partisi (P): A atau C?</th><th>Saat normal (E): L atau C?</th><th>Alasan</th></tr>
 <tr><td>Baca pelanggan by id</td><td>PC (per kunci)</td><td>EL/EC — tidak ada trade-off</td><td>Hanya satu salinan; kunci di shard mati tidak tersedia, kunci lain tetap tersedia. Tanpa replika tidak ada risiko baca basi.</td></tr>
 <tr><td>Daftar pelanggan (strict)</td><td>PC</td><td>EC</td><td>Menolak hasil tidak lengkap. Biaya latensi: harus menunggu shard paling lambat.</td></tr>
@@ -209,14 +221,15 @@ ${fs.existsSync(path.join(ROOT, 'docs', 'ui.png')) ? `<figure><img src="../docs/
 <p>Jika penulisan products diizinkan hanya ke replika yang hidup (replikasi asinkron), sistem menjadi PA/EL untuk katalog tetapi replika yang tertinggal akan menyajikan harga lama dan JOIN pesanan bisa memakai harga berbeda antar shard. Untuk katalog toko yang lebih penting tetap terbuka, hal ini dapat diterima dengan mekanisme sinkronisasi ulang; untuk saldo tidak dapat diterima. Contoh nyata: perbankan dan stok tiket memilih CP; linimasa media sosial, jumlah “suka”, dan katalog belanja memilih AP.</p>
 
 <h2 class="pb">7. Benchmark Performa</h2>
-<div class="note"><b>Lingkungan uji:</b> ${env.os || '-'}; CPU ${env.cpu || '-'}; RAM ${env.ram_gb ? String(env.ram_gb).replace('.', ',') + ' GB' : '-'}; Node.js ${env.node || '-'}; shard: ${env.shard_runtime || '-'}; beban: ${env.load || '-'}. Seluruh shard, API, dan autocannon berjalan di mesin yang sama. ${runs.length > 1 ? `Nilai adalah rata-rata ${runs.length} putaran; angka dalam kurung adalah req/s tiap putaran.` : ''} Setiap konfigurasi diawali reset data, seeding ulang, dan pemanasan 3 detik.</div>
+<div class="note"><b>Lingkungan uji:</b> ${ID.perangkat}. ${/WSL/.test(env.os || '') ? 'Pengujian berjalan di dalam WSL2 yang dibatasi lewat <code>.wslconfig</code> (memory=3GB, processors=2), sehingga sistem di dalam WSL melihat: ' : ''}${env.os || '-'}; CPU ${env.cpu || '-'}; RAM ${env.ram_gb ? String(env.ram_gb).replace('.', ',') + ' GB' : '-'}; Node.js ${env.node || '-'}; shard: ${env.shard_runtime || '-'}; beban: ${env.load || '-'}. Seluruh shard, API, dan autocannon berjalan di mesin yang sama. ${runs.length > 1 ? `Nilai adalah rata-rata ${runs.length} putaran; angka dalam kurung adalah req/s tiap putaran.` : ''} Setiap konfigurasi diawali reset data, seeding ulang, dan pemanasan 3 detik.</div>
 <table><tr><th>Endpoint</th><th>Shard</th><th>Requests/sec</th><th>Latensi rata-rata (ms)</th><th>Latensi p99 (ms)</th><th>Galat</th></tr>${benchRows}</table>
+${pair('04-benchmark-putaran1.png', '05-benchmark-putaran2.png', 'Gambar 6. Keluaran autocannon di terminal WSL: dua putaran benchmark 1, 2, dan 3 shard yang dirata-ratakan pada tabel di atas.')}
 <figure>${chart('rps', 'Requests/sec (lebih tinggi lebih baik)')}
 ${chart('p99', 'Latensi p99 dalam ms (lebih rendah lebih baik)')}
 <div class="legend"><span><i style="background:${COLORS[1]}"></i>1 shard</span><span><i style="background:${COLORS[2]}"></i>2 shard</span><span><i style="background:${COLORS[3]}"></i>3 shard</span></div>
-<div class="cap">Gambar 3. Throughput dan latensi p99 per endpoint. Setiap panel memiliki skala sendiri.</div></figure>
+<div class="cap">Gambar 7. Throughput dan latensi p99 per endpoint. Setiap panel memiliki skala sendiri.</div></figure>
 <h3>7.1 Analisis</h3>
-<p><b>Query satu shard (<code>/customers/7</code>)</b> mencapai ${num(k1.rps)}–${num(k3.rps)} req/s dengan p99 sekitar ${ms(k3.p99)} ms dan ${Math.abs(pct(k1.rps, k3.rps)) < 10 ? 'hanya berubah sedikit' : 'berubah'} antara 1 dan 3 shard (${fmtPct(pct(k1.rps, k3.rps))}${Math.abs(pct(k1.rps, k3.rps)) < 10 ? ', setara variasi antar putaran' : ''}). Ini sesuai teori: router hanya menghitung hash lalu mengirim satu query berindeks primary key, sehingga biayanya tidak bergantung pada jumlah shard. Pada mesin terpisah, throughput query jenis ini akan naik hampir linear karena beban tiap node berkurang.</p>
+<p><b>Query satu shard (<code>/customers/7</code>)</b> mencapai ${num(Math.min(k1.rps, B('/customers/7', 2).rps, k3.rps))}–${num(Math.max(k1.rps, B('/customers/7', 2).rps, k3.rps))} req/s dengan p99 sekitar ${ms(k3.p99)} ms dan ${Math.abs(pct(k1.rps, k3.rps)) < 10 ? 'hanya berubah sedikit' : 'berubah'} antara 1 dan 3 shard (${fmtPct(pct(k1.rps, k3.rps))}${Math.abs(pct(k1.rps, k3.rps)) < 10 ? ', setara variasi antar putaran' : ''}). Ini sesuai teori: router hanya menghitung hash lalu mengirim satu query berindeks primary key, sehingga biayanya tidak bergantung pada jumlah shard. Pada mesin terpisah, throughput query jenis ini akan naik hampir linear karena beban tiap node berkurang.</p>
 <p><b>Scatter-gather (<code>/customers</code>)</b> sekitar ${ratio} kali lebih lambat daripada query satu shard karena setiap permintaan menarik ${num(totalCust || 1000)} baris dari semua shard, lalu router menggabungkan, mengurutkan, dan menserialisasi JSON. Throughput-nya ${fmtPct(pct(c1.rps, c3.rps))} dari 1 ke 3 shard dan latensi rata-rata berubah dari ${ms(c1.lat)} ke ${ms(c3.lat)} ms (p99 ${ms(c1.p99)} → ${ms(c3.p99)} ms): jumlah data total sama, tetapi setiap shard tambahan menambah satu round trip, satu koneksi, dan satu langkah merge, serta latensi akhir ditentukan oleh shard paling lambat (<i>tail latency</i>). Jika shard menjadi 10, tren ini makin terasa; mitigasinya adalah paginasi, menyertakan shard key dalam predikat, atau menyimpan ringkasan di tabel materialized.</p>
 <p><b>Baca replika (<code>/products</code>)</b> paling cepat (${num(p1.rps)} req/s pada 1 shard) karena tabelnya kecil dan hanya satu replika yang dibaca. ${Math.abs(pct(p1.rps, p3.rps)) < 5 ? `Throughput relatif stabil pada 3 shard (${fmtPct(pct(p1.rps, p3.rps))}) karena kerja per permintaan tetap satu query ke satu replika.` : `Pada 3 shard throughput ${fmtPct(pct(p1.rps, p3.rps))}; kerja per permintaan tetap satu query ke satu replika, sehingga perbedaan ini kemungkinan berasal dari pembacaan acak yang tersebar ke tiga pool koneksi dan tiga cache PostgreSQL yang berbagi CPU yang sama.`} Manfaat replikasi di sini terutama ketersediaan (Bagian 6), bukan kecepatan.</p>
 <p><b>Mengapa 3 shard tidak lebih cepat?</b> Semua shard berbagi CPU dan RAM laptop yang sama, dan aplikasi Node.js berjalan pada satu thread yang menjadi titik bottleneck. Sharding baru menambah kapasitas bila setiap shard punya sumber daya sendiri dan data cukup besar sehingga tidak muat di satu node. Hasil ini memperlihatkan biaya koordinasi sharding dengan jelas: query yang memuat shard key tetap murah, sedangkan query tanpa shard key membayar overhead yang tumbuh seiring jumlah shard. Karena itu desain data (Bagian 3) sengaja menempatkan operasi yang paling sering — lihat profil, buat pesanan, transfer dalam satu shard — pada jalur satu shard.</p>
@@ -238,7 +251,7 @@ npm run seed                         # 1000 pelanggan, 500 pesanan, 8 produk
 # hentikan npm start, lalu jalankan semua pengujian + benchmark:
 npm run test:all
 node report/build-report.js          # bangun ulang laporan dari results/</pre>
-<p>Kode sumber lengkap dan panduan WSL ada di README repositori.</p>
+<p>Kode sumber lengkap, panduan WSL, dan hasil mentah pengujian (folder <code>results/</code>) tersedia di <a href="${ID.repo}">${ID.repo}</a>.</p>
 </body></html>`;
 fs.writeFileSync(OUT, html);
 console.log('Laporan ditulis ke', path.relative(ROOT, OUT));
