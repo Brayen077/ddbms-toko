@@ -26,7 +26,6 @@ ddbms-toko/
 │  ├─ run-all.sh           semua pengujian + benchmark sekaligus
 │  └─ prepared.js          lihat / selesaikan manual transaksi prepared
 ├─ report/build-report.js  bangun laporan HTML dari results/ (cetak ke PDF)
-└─ docs/contoh-hasil/      contoh hasil pengujian (lingkungan uji pembuat)
 ```
 
 ---
@@ -183,7 +182,6 @@ explorer.exe report/laporan.html       # buka di browser Windows, Ctrl+P -> Save
 Di dialog cetak: ukuran A4, matikan *Headers and footers*, nyalakan *Background graphics*.
 Nama/NIM/mata kuliah bisa diubah lewat env: `NAMA="..." NIM="..." KELAS="..." MATKUL="..." node report/build-report.js`.
 
-Untuk membangun dari contoh hasil yang disertakan: `RESULTS=docs/contoh-hasil node report/build-report.js`.
 
 ## 6. Selesai / membebaskan RAM
 

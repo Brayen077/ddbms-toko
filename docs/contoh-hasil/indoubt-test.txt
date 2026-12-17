@@ -1,5 +1,0 @@
-Akun A=3 (shard1), B=1 (shard2)
-1) crash setelah COMMIT dicatat: COMMIT -> COMMIT,COMMIT { A: 449950, B: 1000010, total: 813700000 } -> { A: 449700, B: 1000260, total: 813700000 }
-2) crash sebelum keputusan: BEGIN -> ROLLBACK,ROLLBACK { A: 449700, B: 1000260, total: 813700000 } -> { A: 449700, B: 1000260, total: 813700000 }
-3) recovery otomatis dalam 219 ms { A: 449700, B: 1000260, total: 813700000 } -> { A: 449450, B: 1000510, total: 813700000 }
-4) COMMIT+ROLLBACK campur: { A: 449450, B: 1000510, total: 813700000 } -> { A: 449200, B: 1000510, total: 813699750 } (diperbaiki: { A: 449450, B: 1000510, total: 813700000 } )
